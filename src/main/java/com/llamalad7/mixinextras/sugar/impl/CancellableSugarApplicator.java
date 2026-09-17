@@ -16,15 +16,15 @@ class CancellableSugarApplicator extends SugarApplicator {
     }
 
     @Override
-    void validate(Target target, InjectionNode node) {
+    protected void validate(Target target, InjectionNode node) {
     }
 
     @Override
-    void prepare(Target target, InjectionNode node) {
+    protected void prepare(Target target, InjectionNode node) {
     }
 
     @Override
-    void inject(Target target, InjectionNode node, StackExtension stack) {
+    protected void inject(Target target, InjectionNode node, StackExtension stack) {
         Type ciType = Type.getObjectType(target.getCallbackInfoClass());
         if (!ciType.equals(paramType)) {
             throw new IllegalStateException(
@@ -41,7 +41,7 @@ class CancellableSugarApplicator extends SugarApplicator {
     }
 
     @Override
-    int postProcessingPriority() {
+    protected int postProcessingPriority() {
         // Early, we don't care about being particularly tight compared to e.g. `@Local`s.
         return -1000;
     }

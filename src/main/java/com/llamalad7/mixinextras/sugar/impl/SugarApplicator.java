@@ -23,20 +23,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-abstract class SugarApplicator {
+public abstract class SugarApplicator {
     private static final Map<String, Class<? extends SugarApplicator>> MAP = new HashMap<>();
 
     static {
-        List<Pair<Class<? extends Annotation>, Class<? extends SugarApplicator>>> sugars = Arrays.asList(
-                Pair.of(Cancellable.class, CancellableSugarApplicator.class),
-                Pair.of(Local.class, LocalSugarApplicator.class),
-                Pair.of(Share.class, ShareSugarApplicator.class)
-        );
-        for (Pair<Class<? extends Annotation>, Class<? extends SugarApplicator>> pair : sugars) {
-            for (String name : MixinExtrasService.getInstance().getAllClassNames(pair.getLeft().getName())) {
-                MAP.put('L' + name.replace('.', '/') + ';', pair.getRight());
-            }
-        }
+        register(Cancellable.class, CancellableSugarApplicator.class);
+        register(Local.class, LocalSugarApplicator.class);
+        register(Share.class, ShareSugarApplicator.class);
     }
 
     protected final IMixinInfo mixin;
@@ -47,7 +40,7 @@ abstract class SugarApplicator {
     protected final int paramLvtIndex;
     protected final int paramIndex;
 
-    SugarApplicator(InjectionInfo info, SugarParameter parameter) {
+    protected SugarApplicator(InjectionInfo info, SugarParameter parameter) {
         this.mixin = CompatibilityHelper.getMixin(info).getMixin();
         this.info = info;
         this.sugar = parameter.sugar;
@@ -57,19 +50,25 @@ abstract class SugarApplicator {
         this.paramIndex = parameter.paramIndex;
     }
 
-    abstract void validate(Target target, InjectionNode node);
+    protected abstract void validate(Target target, InjectionNode node);
 
-    abstract void prepare(Target target, InjectionNode node);
+    protected abstract void prepare(Target target, InjectionNode node);
 
-    abstract void inject(Target target, InjectionNode node, StackExtension stack);
+    protected abstract void inject(Target target, InjectionNode node, StackExtension stack);
 
-    int postProcessingPriority() {
+    protected int postProcessingPriority() {
         throw new UnsupportedOperationException(
                 String.format(
                         "Sugar type %s does not support post-processing! Please inform LlamaLad7!",
                         ASMUtils.annotationToString(sugar)
                 )
         );
+    }
+
+    public static void register(Class<? extends Annotation> sugar, Class<? extends SugarApplicator> applicator) {
+        for (String name : MixinExtrasService.getInstance().getAllClassNames(sugar.getName())) {
+            MAP.put('L' + name.replace('.', '/') + ';', applicator);
+        }
     }
 
     static SugarApplicator create(InjectionInfo info, SugarParameter parameter) {

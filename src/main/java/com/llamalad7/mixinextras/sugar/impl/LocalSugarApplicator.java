@@ -31,7 +31,7 @@ class LocalSugarApplicator extends SugarApplicator {
     }
 
     @Override
-    void validate(Target target, InjectionNode node) {
+    protected void validate(Target target, InjectionNode node) {
         LocalVariableDiscriminator discriminator = LocalVariableDiscriminator.parse(sugar);
         Context context = InjectorUtils.getOrCreateLocalContext(target, node, info, targetLocalType, isArgsOnly);
         if (discriminator.printLVT()) {
@@ -49,12 +49,12 @@ class LocalSugarApplicator extends SugarApplicator {
     }
 
     @Override
-    void prepare(Target target, InjectionNode node) {
+    protected void prepare(Target target, InjectionNode node) {
         InjectorUtils.getOrCreateLocalContext(target, node, info, targetLocalType, isArgsOnly);
     }
 
     @Override
-    void inject(Target target, InjectionNode node, StackExtension stack) {
+    protected void inject(Target target, InjectionNode node, StackExtension stack) {
         LocalVariableDiscriminator discriminator = LocalVariableDiscriminator.parse(sugar);
         Context context = InjectorUtils.getOrCreateLocalContext(target, node, info, targetLocalType, isArgsOnly);
         int index = discriminator.findLocal(context);
@@ -70,7 +70,7 @@ class LocalSugarApplicator extends SugarApplicator {
     }
 
     @Override
-    int postProcessingPriority() {
+    protected int postProcessingPriority() {
         // Late, we need to be tight around the handler calls to ensure proper initialization and disposal.
         return 1000;
     }

@@ -11,15 +11,15 @@ class ShareSugarApplicator extends SugarApplicator {
     }
 
     @Override
-    void validate(Target target, InjectionNodes.InjectionNode node) {
+    protected void validate(Target target, InjectionNodes.InjectionNode node) {
     }
 
     @Override
-    void prepare(Target target, InjectionNodes.InjectionNode node) {
+    protected void prepare(Target target, InjectionNodes.InjectionNode node) {
     }
 
     @Override
-    void inject(Target target, InjectionNodes.InjectionNode node, StackExtension stack) {
+    protected void inject(Target target, InjectionNodes.InjectionNode node, StackExtension stack) {
         ShareInfo info = ShareInfo.getOrCreate(target, sugar, paramType, mixin, stack);
         stack.extra(1);
         target.insns.insertBefore(node.getCurrentTarget(), info.load());

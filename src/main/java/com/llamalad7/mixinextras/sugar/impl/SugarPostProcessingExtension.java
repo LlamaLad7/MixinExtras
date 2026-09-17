@@ -10,7 +10,7 @@ import java.util.*;
 public class SugarPostProcessingExtension implements IExtension {
     private static final Map<String, List<Task>> POST_PROCESSING_TASKS = new HashMap<>();
 
-    static void enqueuePostProcessing(SugarApplicator applicator, Runnable task) {
+    public static void enqueuePostProcessing(SugarApplicator applicator, Runnable task) {
         POST_PROCESSING_TASKS.computeIfAbsent(applicator.info.getClassNode().name, k -> new ArrayList<>())
                 .add(new Task(applicator.postProcessingPriority(), task));
     }
