@@ -2,6 +2,7 @@ package com.llamalad7.mixinextras.sugar.impl.ref;
 
 import com.llamalad7.mixinextras.service.MixinExtrasService;
 import com.llamalad7.mixinextras.sugar.ref.*;
+import com.llamalad7.mixinextras.sugar.ref.jump.*;
 import com.llamalad7.mixinextras.utils.ASMUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.objectweb.asm.Opcodes;
@@ -29,20 +30,54 @@ public class LocalRefUtils {
         throw new IllegalStateException("Illegal descriptor " + type.getDescriptor());
     }
 
+    public static Class<?> getJumpInterfaceFor(Type type) {
+        if (!ASMUtils.isPrimitive(type)) {
+            return StackRef.class;
+        }
+        switch (type.getDescriptor().charAt(0)) {
+            case 'Z': return BooleanStackRef.class;
+            case 'B': return ByteStackRef.class;
+            case 'C': return CharStackRef.class;
+            case 'S': return ShortStackRef.class;
+            case 'I': return IntStackRef.class;
+            case 'J': return LongStackRef.class;
+            case 'F': return FloatStackRef.class;
+            case 'D': return DoubleStackRef.class;
+        }
+        throw new IllegalStateException("Illegal descriptor " + type.getDescriptor());
+    }
+
     public static Type getTargetType(Type type, Type generic) {
         if (type.getSort() != Type.OBJECT || !MixinExtrasService.getInstance().isClassOwned(type.getClassName())) {
             return type;
         }
         switch (StringUtils.substringAfterLast(type.getInternalName(), "/")) {
-            case "LocalBooleanRef": return Type.BOOLEAN_TYPE;
-            case "LocalByteRef": return Type.BYTE_TYPE;
-            case "LocalCharRef": return Type.CHAR_TYPE;
-            case "LocalDoubleRef": return Type.DOUBLE_TYPE;
-            case "LocalFloatRef": return Type.FLOAT_TYPE;
-            case "LocalIntRef": return Type.INT_TYPE;
-            case "LocalLongRef": return Type.LONG_TYPE;
-            case "LocalShortRef": return Type.SHORT_TYPE;
+            case "LocalBooleanRef":
+            case "BooleanStackRef":
+                return Type.BOOLEAN_TYPE;
+            case "LocalByteRef":
+            case "ByteStackRef":
+                return Type.BYTE_TYPE;
+            case "LocalCharRef":
+            case "CharStackRef":
+                return Type.CHAR_TYPE;
+            case "LocalDoubleRef":
+            case "DoubleStackRef":
+                return Type.DOUBLE_TYPE;
+            case "LocalFloatRef":
+            case "FloatStackRef":
+                return Type.FLOAT_TYPE;
+            case "LocalIntRef":
+            case "IntStackRef":
+                return Type.INT_TYPE;
+            case "LocalLongRef":
+            case "LongStackRef":
+                return Type.LONG_TYPE;
+            case "LocalShortRef":
+            case "ShortStackRef":
+                return Type.SHORT_TYPE;
             case "LocalRef":
+            case "StackRef":
                 if (generic == null) {
                     throw new IllegalStateException("LocalRef must have a concrete type argument!");
                 }
@@ -51,9 +86,15 @@ public class LocalRefUtils {
         }
     }
 
-    public static void generateNew(InsnList insns, Type innerType) {
-        String refImpl = LocalRefClassGenerator.getForType(innerType);
+    public static boolean isStackRef(Type type) {
+        if (type.getSort() != Type.OBJECT || !MixinExtrasService.getInstance().isClassOwned(type.getClassName())) {
+            return false;
+        }
 
+        return StringUtils.substringAfterLast(type.getInternalName(), "/").endsWith("StackRef");
+    }
+
+    public static void generateNew(InsnList insns, String refImpl) {
         insns.add(new TypeInsnNode(Opcodes.NEW, refImpl));
         insns.add(new InsnNode(Opcodes.DUP));
         insns.add(new MethodInsnNode(
@@ -65,9 +106,7 @@ public class LocalRefUtils {
         ));
     }
 
-    public static void generateInitialization(InsnList insns, Type innerType) {
-        String refImpl = LocalRefClassGenerator.getForType(innerType);
-
+    public static void generateInitialization(InsnList insns, Type innerType, String refImpl) {
         insns.add(new MethodInsnNode(
                 Opcodes.INVOKEVIRTUAL,
                 refImpl,
@@ -77,9 +116,7 @@ public class LocalRefUtils {
         ));
     }
 
-    public static void generateDisposal(InsnList insns, Type innerType) {
-        String refImpl = LocalRefClassGenerator.getForType(innerType);
-
+    public static void generateDisposal(InsnList insns, Type innerType, String refImpl) {
         insns.add(new MethodInsnNode(
                 Opcodes.INVOKEVIRTUAL,
                 refImpl,

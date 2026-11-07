@@ -23,7 +23,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 class SugarInjector {
-    private final InjectionInfo injectionInfo;
+    final InjectionInfo injectionInfo;
     private final IMixinInfo mixin;
     private final MethodNode handler;
     private final List<AnnotationNode> sugarAnnotations;
@@ -158,18 +158,44 @@ class SugarInjector {
 
     void prepareSugar() {
         makeApplicators();
+        initApplicators();
         validateApplicators();
         prepareApplicators();
     }
 
+    @SuppressWarnings("unchecked")
+    <T extends SugarApplicator> List<T> getApplicators(Class<T> cls) {
+        List<T> list = new ArrayList<>();
+
+        for (SugarApplicator applicator : applicators) {
+            if (cls.isAssignableFrom(applicator.getClass())) {
+                list.add((T) applicator);
+            }
+        }
+
+        return list;
+    }
+
     private void makeApplicators() {
         for (SugarParameter sugar : strippedSugars) {
-            SugarApplicator applicator = SugarApplicator.create(injectionInfo, sugar);
+            SugarApplicator applicator = SugarApplicator.create(this, sugar);
             applicators.add(applicator);
         }
     }
 
+    private void initApplicators() {
+        List<SugarApplicator> applicators = this.applicators.stream()
+                .sorted(Comparator.comparingInt(SugarApplicator::initPriority))
+                .collect(Collectors.toList());
+
+        applicators.forEach(SugarApplicator::init);
+    }
+
     private void validateApplicators() {
+        List<SugarApplicator> applicators = this.applicators.stream()
+                .sorted(Comparator.comparingInt(SugarApplicator::validatePriority))
+                .collect(Collectors.toList());
+
         for (SugarApplicator applicator : applicators) {
             for (Map.Entry<Target, List<InjectionNode>> entry : targets.entrySet()) {
                 Target target = entry.getKey();
@@ -197,6 +223,10 @@ class SugarInjector {
     }
 
     private void prepareApplicators() {
+        List<SugarApplicator> applicators = this.applicators.stream()
+                .sorted(Comparator.comparingInt(SugarApplicator::preparePriority))
+                .collect(Collectors.toList());
+
         for (Map.Entry<Target, List<InjectionNode>> entry : targets.entrySet()) {
             Target target = entry.getKey();
             for (InjectionNode node : entry.getValue()) {
@@ -246,7 +276,7 @@ class SugarInjector {
                 }
                 try {
                     for (SugarApplicator applicator : applicators) {
-                        applicator.inject(target, node, stack);
+                        applicator.inject(target, node, sourceNode, stack);
                     }
                 } catch (Exception e) {
                     throw new SugarApplicationException(
